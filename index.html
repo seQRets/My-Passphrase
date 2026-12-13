@@ -275,6 +275,10 @@
     border-color:rgba(236,122,12,.9);color:#1A0E00;transform:translateY(-1px);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 12px 26px -8px rgba(247,147,26,.75)}
   button.primary:active{transform:translateY(0)}
+  /* On Midnight the glow beneath read as a smear of orange light under the
+     button rather than a lift, so there it keeps only the top-edge highlight. */
+  html[data-theme="dark"] button.primary{box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+  html[data-theme="dark"] button.primary:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
   .hint{font-size:var(--fs-sm);color:var(--dim);margin-top:.9rem;letter-spacing:.02em}
   /* Dice: the slow route. A folded card under the meter, in the Q&A's
      clothes; the rolls field takes the passphrase box's shield, because the
@@ -1094,7 +1098,7 @@ try{if(window.top!==window.self)document.documentElement.setAttribute("data-fram
     <div class="l">MY PASSPHRASE <span>· GENERATOR</span></div>
     <!-- bump the version on every release: it lets a saved copy be compared
          against the repo's releases -->
-    <div class="r">v1.20.0 · RUNS OFFLINE</div>
+    <div class="r">v1.20.1 · RUNS OFFLINE</div>
     <details class="creds">
       <summary>Credits</summary>
       <div class="prov">
