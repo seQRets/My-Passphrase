@@ -189,12 +189,17 @@
      words. The eye button lifts it. (Ported from BIP-39 Checksum.) */
   /* The smudge alone was legible: a screenshot of six blurred EFF words read
      back five of them exactly, because a light blur keeps each word's shape
-     and the gaps between words. So the letters are swapped for identical
-     dots first (spaces included, so not even word lengths survive) and the
-     dots are smudged into one even band. Browsers without text-security
-     still get the heavier blur. */
-  textarea.shield{color:transparent;text-shadow:0 0 .9em var(--muted);
-    caret-color:transparent;-webkit-text-security:disc}
+     and the gaps between words. So where the browser can, the letters are
+     swapped for identical dots (spaces included, so not even word lengths
+     survive). The dots hide everything on their own, so their smudge only
+     has to soften them, and it stays dark enough to show the box is full:
+     a heavy smudge on dots faded to nothing and read as a failed Generate.
+     A browser without text-security gets the heavy smudge on the letters,
+     the only thing between them and a camera there. */
+  textarea.shield{color:transparent;text-shadow:0 0 .9em var(--muted);caret-color:transparent}
+  @supports (-webkit-text-security:disc){
+    textarea.shield{-webkit-text-security:disc;text-shadow:0 0 .22em var(--ink)}
+  }
   textarea.shield::placeholder{text-shadow:none}
   .inwrap{position:relative}
   .inwrap.on textarea{padding-right:8rem}
