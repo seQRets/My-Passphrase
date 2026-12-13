@@ -23,8 +23,8 @@
  *   - the meter counts a generated secret exactly and never flatters typed
  *     text past the word-list ceiling; a generated secret is born blurred;
  *   - 💪 adds exactly what it says it adds, from the same RNG;
- *   - encode/decode round-trip in all seven alphabets, with the five simple
- *     ones cross-checked against Node rather than against the page itself;
+ *   - hardening: the QR carries UTF-8, a saved page holds no secret, the
+ *     shield shows dots, and a long paste cannot freeze the meter;
  *   - dice: the words a roll string produces are exactly what the EFF
  *     file's own dice column names, faked rolls are gated, the count is exact;
  *   - the QR opens blurred; the frame guard withholds the tool; nothing
@@ -190,17 +190,6 @@ function staticChecks() {
   return { eff, common };
 }
 
-/* ---- an independent encoder, so the page is not its own judge --------- */
-const ENC = {
-  hex: b => Buffer.from(b).toString('hex'),
-  base64: b => Buffer.from(b).toString('base64'),
-  binary: b => [...b].map(x => x.toString(2).padStart(8, '0')).join(' '),
-  octal: b => [...b].map(x => x.toString(8).padStart(3, '0')).join(' '),
-  decimal: b => [...b].join(' '),
-};
-// Known vectors for the two alphabets Node has no built-in for.
-const B32_HELLO = 'NBSWY3DP', B58_HELLO = 'Cn8eVZg';
-
 // chi-square critical values at p = .001, so a genuine RNG trips this about
 // once in a thousand runs rather than once in a hundred
 const CHI_P001 = { 16: 37.70, 94: 140.0, 7776: 7775 + 3.09 * Math.sqrt(2 * 7775) };
@@ -329,24 +318,6 @@ async function behaviourChecks(browser, url, lists) {
         sub(b2.v, bump.before) && /[!-\/:-@[-\`{-~]/.test(b2.v) && b2.bits > b1.bits && !/est\./.test(b2.mval),
         b2.mval);
 
-    section('encode and decode');
-    const conv = await p.evaluate(`
-      const text = 'hello';
-      const bytes = new TextEncoder().encode(text);
-      const enc = ENCODINGS.map(f => f(bytes));
-      const back = enc.map((s, i) => decodeText(s, i));
-      const roundTrip = ENCODINGS.map((f, i) => decodeText(f(new TextEncoder().encode('Zürich ✓ 🔐 — all 7')), i));
-      return { enc, back, roundTrip }`);
-    const hello = Buffer.from('hello');
-    chk('hex, base64, binary, octal, decimal match an independent encoder',
-        conv.enc[0] === ENC.hex(hello) && conv.enc[1] === ENC.base64(hello) && conv.enc[4] === ENC.binary(hello)
-        && conv.enc[5] === ENC.octal(hello) && conv.enc[6] === ENC.decimal(hello));
-    chk('base32 and base58 match their published vectors for "hello"',
-        conv.enc[2] === B32_HELLO && conv.enc[3] === B58_HELLO, `${conv.enc[2]} ${conv.enc[3]}`);
-    chk('all seven alphabets decode back to the text', conv.back.every(s => s === 'hello'));
-    chk('all seven round-trip non-ASCII text (umlaut, emoji, dash)',
-        conv.roundTrip.every(s => s === 'Zürich ✓ 🔐 — all 7'));
-
     section('the QR');
     const qr = await p.evaluate(`
       $('gen').click(); await new Promise(r => setTimeout(r, 30));
@@ -368,20 +339,14 @@ async function behaviourChecks(browser, url, lists) {
     const QR_TEXT = 'Zürich € 🔐';
     const hard = await p.evaluate(`
       const set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input', { bubbles: true })); };
-      const hex = s => [...new TextEncoder().encode(s)].map(b => b.toString(16).padStart(2, '0')).join('');
       const out = { qr: qrcode.stringToBytes(${JSON.stringify(QR_TEXT)}) };
       $('gen').click(); await new Promise(r => setTimeout(r, 30));
-      const phrase = $('passphrase').value, enc = $('convout').value;
-      $('decsel').value = '0'; set('convin', hex(phrase));
-      const saved = new XMLSerializer().serializeToString(document);
-      out.saved = { phrase: saved.includes(phrase), enc: saved.includes(enc), decoded: $('decout').value === phrase };
-      out.dots = ['passphrase', 'convout', 'decout'].map(id =>
+      $('rolls').value = '123456'; $('rolls').dispatchEvent(new Event('input'));
+      const phrase = $('passphrase').value;
+      out.saved = !new XMLSerializer().serializeToString(document).includes(phrase);
+      out.dots = ['passphrase', 'rolls'].map(id =>
         $(id).classList.contains('shield') && getComputedStyle($(id)).webkitTextSecurity === 'disc');
-      set('convin', hex('pass' + String.fromCharCode(0x200b) + 'word'));
-      out.invisible = $('converr').textContent;
-      set('convin', hex('pass' + String.fromCharCode(0x85) + 'word'));
-      out.c1 = $('decout').value;
-      set('convin', '');
+      $('rolls').value = ''; $('rolls').dispatchEvent(new Event('input'));
       const junk = Array.from({ length: 400 }, () => String.fromCharCode(33 + randomIndex(94))).join('');
       const t = performance.now(); set('passphrase', junk);
       out.paste = { ms: Math.round(performance.now() - t), note: /Only the first/.test($('ctbody').textContent) };
@@ -389,11 +354,8 @@ async function behaviourChecks(browser, url, lists) {
       return out`);
     chk('the QR carries UTF-8, the same bytes as an independent encoder',
         JSON.stringify(hard.qr) === JSON.stringify([...Buffer.from(QR_TEXT)]), JSON.stringify(hard.qr));
-    chk('a page saved mid-use holds neither the phrase nor its encoding',
-        hard.saved.decoded && !hard.saved.phrase && !hard.saved.enc, JSON.stringify(hard.saved));
-    chk('the shield shows dots, not word shapes, in the box and both wells', hard.dots.every(Boolean), JSON.stringify(hard.dots));
-    chk('decoded text with an invisible character is flagged by code point', /U\+200B/.test(hard.invisible), hard.invisible);
-    chk('decoded text with a C1 control is refused', hard.c1 === '', JSON.stringify(hard.c1));
+    chk('a page saved mid-use does not hold the passphrase', hard.saved);
+    chk('the shield shows dots, not word shapes, in the box and the dice rolls', hard.dots.every(Boolean), JSON.stringify(hard.dots));
     chk('400 pasted random characters are judged in well under a second, and say so',
         hard.paste.ms < 1000 && hard.paste.note, `${hard.paste.ms} ms`);
 

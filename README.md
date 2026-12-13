@@ -65,16 +65,6 @@ the browser to refuse if anything on the page ever tried to phone home.
   shows what the next press is worth. Symbols that appear in the word lists,
   or that sites often refuse (quotes, backtick, backslash, angle brackets),
   are never used
-- **Encode and decode**: a separate card spells the exact secret in another
-  alphabet for the sites and devices that demand one: hex, Base64, Base32,
-  Base58, binary, octal, or decimal bytes, with its own reveal, copy and QR
-  controls. Its Encode field follows the passphrase box until you type your
-  own text into it. Below it, Decode takes a pasted string and reads back the
-  text it holds; if the alphabet you picked is wrong, it names the ones the
-  string does read in, and one press sends the decoded text to the meter. A
-  conversion adds zero bits and decoding needs no key, because anyone who
-  knows the alphabet reads it straight back, so a string deserves the same
-  care as the phrase itself
 - **One headline attack speed, three in the detail**: the crack time assumes a
   trillion guesses a second, the pessimistic end, since you never get to choose
   how well a site guards what you gave it. Details costs the same secret at
@@ -221,14 +211,11 @@ violation, exception or request other than the page itself; measures
 draws from and confirms it never lands past the end; generates from every pool
 and checks membership and alphabet; confirms a generated secret is counted
 exactly and born blurred, and that typed words zxcvbn overrates are still held
-under the list ceiling; checks that 💪 adds what it says; round-trips all seven
-encodings, five of them against Node's own encoder and the other two against
-published vectors; opens the QR and checks it is blurred until revealed and
-carries UTF-8; checks that a page saved mid-use holds neither the secret nor its
-encoding, that the shield shows dots rather than word shapes, that decoded text
-with invisible characters is flagged, and that a long paste is judged in well
-under a second; frames
-the page from another origin and checks the tool is withheld; and checks nothing
+under the list ceiling; checks that 💪 adds what it says; opens the QR and
+checks it is blurred until revealed and carries UTF-8; checks that a page saved
+mid-use does not hold the passphrase, that the shield shows dots rather than
+word shapes, and that a long paste is judged in well under a second; frames the
+page from another origin and checks the tool is withheld; and checks nothing
 scrolls sideways at 320, 390 and 1440px. Every check was confirmed to fail
 against deliberately broken code before being kept: a biased `randomIndex`, a
 meter without its ceiling, a removed frame gate, a stale CSP pin and an
