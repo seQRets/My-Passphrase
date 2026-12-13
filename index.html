@@ -12,7 +12,7 @@
      those blocks and refuses any injected or altered script. After ANY edit to
      this file run:  node scripts/update-csp-hashes.mjs -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-bpkiOHMXkWaLx3OlGhd51NlrAzD5ikpHekyCZZSO/hE=' 'sha256-mPt8uk52hzYteLgKeY6QftjQBrWs/uH4/6SSXEzZgWQ=' 'sha256-Y3g0YMfsIAIe7KZxEEiRTDMoPSZ8p2Cqvdztl1LVMYI=' 'sha256-TcP2mXCzEUy1zdMx8bXByRiJ4Jnax2q66EwS2yUvVAM='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+      content="default-src 'none'; script-src 'sha256-bpkiOHMXkWaLx3OlGhd51NlrAzD5ikpHekyCZZSO/hE=' 'sha256-mPt8uk52hzYteLgKeY6QftjQBrWs/uH4/6SSXEzZgWQ=' 'sha256-Y3g0YMfsIAIe7KZxEEiRTDMoPSZ8p2Cqvdztl1LVMYI=' 'sha256-/ZHblbYwoRSqfaAF1C+eziB/s43bYTEWAS23uknaAsI='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <!-- Nothing is fetched, but a click on a footer link is still a navigation. -->
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Generate a random passphrase from the EFF wordlist or common English words. Self-contained, works offline, never touches the internet.">
@@ -187,7 +187,14 @@
   /* A generated passphrase arrives hidden: transparent text with a soft shadow
      blurs it without blurring the box, so a shoulder-surfer sees smudges, not
      words. The eye button lifts it. (Ported from BIP-39 Checksum.) */
-  textarea.shield{color:transparent;text-shadow:0 0 .55em var(--muted);caret-color:transparent}
+  /* The smudge alone was legible: a screenshot of six blurred EFF words read
+     back five of them exactly, because a light blur keeps each word's shape
+     and the gaps between words. So the letters are swapped for identical
+     dots first (spaces included, so not even word lengths survive) and the
+     dots are smudged into one even band. Browsers without text-security
+     still get the heavier blur. */
+  textarea.shield,textarea.convout.shield{color:transparent;text-shadow:0 0 .9em var(--muted);
+    caret-color:transparent;-webkit-text-security:disc}
   textarea.shield::placeholder{text-shadow:none}
   .inwrap{position:relative}
   .inwrap.on textarea{padding-right:8rem}
@@ -198,24 +205,22 @@
   .ictl:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
   .ictl svg{width:16px;height:16px}
   /* ---- conversion: the same secret in another alphabet ---- */
-  /* A well, not a textarea: the conversion is derived, never edited, so it
-     must not look like a place to type. Binary spells six words in three
-     hundred digits; the well scrolls rather than swallowing the card. The
+  /* A well: the conversion is derived, never edited, so it must not look
+     like a place to type. It is a read-only textarea all the same, because
+     a textarea's value is the one thing Save Page As does not write out; as
+     a div it put the hex, and the decoded passphrase, into the saved file in
+     plain text. Binary spells six words in three hundred digits; the well
+     grows to a limit and then scrolls rather than swallowing the card. The
      wrapper carries the margin so the control strip, absolutely placed like
-     the passphrase box's, lands inside the well rather than above it. */
+     the passphrase box's, lands inside the well rather than above it. The
+     shield is the textarea.shield rule, the same smudge under the same eye. */
   .convwrap{position:relative;margin-top:.9rem}
-  .convout{padding:.8rem 8rem .8rem 1rem;border:1px solid var(--line);
+  textarea.convout{display:block;padding:.8rem 8rem .8rem 1rem;border:1px solid var(--line);
     border-radius:10px;background:var(--panel);font:var(--fs-sm)/1.7 var(--mono);
-    color:var(--ink);word-break:break-all;min-height:3.2em;max-height:9em;
-    overflow-y:auto}
-  /* the same smudge as the passphrase box, driven by the same eye */
-  .convout.shield{color:transparent;text-shadow:0 0 .5em var(--muted);
-    overflow:hidden}
-  /* The card is always on the page now, because decoding starts from an empty
-     box above; an empty well says what fills it. The hint sets its own colour
-     and drops the smudge, so the shield never blurs an instruction. */
-  .convout:empty::before{content:attr(data-ph);color:var(--dim);text-shadow:none;
-    font-family:var(--sans);font-style:italic;word-break:normal}
+    letter-spacing:normal;color:var(--ink);word-break:break-all;resize:none;cursor:default;
+    field-sizing:content;min-height:3.3em;max-height:9em;overflow-y:auto}
+  textarea.convout:focus{border-color:var(--line);box-shadow:none}
+  .convout::placeholder{font:italic var(--fs-sm)/1.7 var(--sans)}
   /* Where a string to decode is pasted. It is a secret like the box above,
      so the textarea.shield rule smudges it under the same eye. */
   .convin{display:block;width:100%;margin-top:.9rem;padding:.8rem 1rem;
@@ -591,7 +596,7 @@
        characters of width, and a six-word phrase wrapped into a column with
        its own scrollbar. The strip sits under the box instead, on the right,
        and the text gets the whole width. */
-    .inwrap.on textarea,.convout{padding-right:1rem}
+    .inwrap.on textarea,textarea.convout{padding-right:1rem}
     .inctl{position:static;justify-content:flex-end;margin-top:.45rem}
     /* centered bubbles overflow a phone screen when the trigger sits near an
        edge — hang them from the trigger's right edge instead */
@@ -704,7 +709,7 @@ try{if(window.top!==window.self)document.documentElement.setAttribute("data-fram
     </details>
   </div>
 
-  <div class="card" id="inputcard">
+  <div class="card">
     <div id="badge" class="badge on"><span class="led"></span><span id="badgetxt">Checking…</span></div>
     <div class="h" id="fieldlab">Your passphrase appears here, or type your own to test it</div>
     <div class="inwrap" id="inwrap">
@@ -823,7 +828,7 @@ try{if(window.top!==window.self)document.documentElement.setAttribute("data-fram
     <div class="status" id="st" role="status" aria-live="polite"></div>
   </div>
 
-  <div class="card" id="convcard">
+  <div class="card">
     <h2 class="sect">Encode</h2>
     <p class="secsub">The same secret in another alphabet</p>
     <div class="row">
@@ -842,7 +847,8 @@ try{if(window.top!==window.self)document.documentElement.setAttribute("data-fram
       placeholder="Type or paste text to encode, or generate a passphrase above."></textarea>
     <div class="encsrc" id="encsrc"></div>
     <div class="convwrap">
-    <div class="convout" id="convout" data-ph="The encoded text appears here."></div>
+    <textarea class="convout" id="convout" readonly rows="2" spellcheck="false" aria-label="The encoded text"
+      placeholder="The encoded text appears here."></textarea>
     <div class="inctl">
       <button class="ictl" id="convpeek" type="button" aria-label="Show the conversion" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -886,7 +892,8 @@ try{if(window.top!==window.self)document.documentElement.setAttribute("data-fram
       autocapitalize="off" autocorrect="off" placeholder="Paste the Hex string here."
       aria-label="The string to decode"></textarea>
     <div class="convwrap">
-    <div class="convout" id="decout" data-ph="The decoded text appears here."></div>
+    <textarea class="convout" id="decout" readonly rows="2" spellcheck="false" aria-label="The decoded text"
+      placeholder="The decoded text appears here."></textarea>
     <div class="inctl">
       <button class="ictl" id="decpeek" type="button" aria-label="Show the decoded text" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -1231,7 +1238,7 @@ try{if(window.top!==window.self)document.documentElement.setAttribute("data-fram
     <div class="l">MY PASSPHRASE <span>· GENERATOR</span></div>
     <!-- bump the version on every release: it lets a saved copy be compared
          against the repo's releases -->
-    <div class="r">v1.18.0 · RUNS OFFLINE</div>
+    <div class="r">v1.19.0 · RUNS OFFLINE</div>
     <details class="creds">
       <summary>Credits</summary>
       <div class="prov">
@@ -3652,6 +3659,10 @@ const $ = id => document.getElementById(id);
 function randomIndex(n) {
   if (!globalThis.crypto || !crypto.getRandomValues)
     throw new Error("no cryptographic RNG available in this browser");
+  // One 16-bit draw covers 65,536 outcomes. Past that the mask would outrun
+  // the draw and the top of the list could never come up; at zero nothing
+  // can. Both are bugs a future list could introduce, so refuse loudly.
+  if (!(n >= 1 && n <= 65536)) throw new Error("no fair draw from a list of " + n);
   let maskBits = 1;
   while ((1 << maskBits) < n) maskBits++;
   const mask = (1 << maskBits) - 1;
@@ -3674,7 +3685,6 @@ function generatePassphrase(count, listKey) {
 function convertSecondsToReadable(seconds) {
   var timeString = '';
 
-  var numMilliseconds = seconds * 1000;
   var numSeconds     = Math.floor(seconds);
   var numMinutes     = Math.floor(numSeconds / 60);
   var numHours       = Math.floor(numSeconds / (60 * 60));
@@ -3685,7 +3695,7 @@ function convertSecondsToReadable(seconds) {
   // "1 years" reads like a bug, because it is one
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
 
-  if (numMilliseconds < 1000) {
+  if (seconds < 1) {
     timeString = 'less than a second';
   } else if (numSeconds < 60) {
     timeString = plural(numSeconds, 'second', 'seconds');
@@ -3705,7 +3715,7 @@ function convertSecondsToReadable(seconds) {
     timeString = 'about 10^' + Math.round(Math.log10(numCenturies)) + ' centuries';
   }
 
-  return timeString.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return timeString.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 /* ---- meter ----------------------------------------------------------- */
@@ -3803,6 +3813,40 @@ function estimateBits(r) {
   }
   return Math.max(0, r.entropy - spaceBits);
 }
+// The estimator's running time grows with the square of the text's length,
+// times every l33t reading of it, so a pasted run of symbols froze the tab:
+// 200 random printable characters took over a second a keystroke and 400
+// took 27. So it is shown at most JUDGE_CHARS characters, in pieces of at
+// most JUDGE_PIECE split at whitespace, and the pieces' figures are summed.
+// Its patterns stop at a space (spaces are characters it brute-forces, and
+// estimateBits takes them back off), with one exception, a date written
+// with spaces, which is why no split falls between two all-digit words. So
+// a phrase judged piece by piece reads as it would whole, or a little lower,
+// since each piece's brute force is priced over its own smaller character
+// set. A run longer than a piece is judged on its first JUDGE_PIECE
+// characters, and text past the limit is not judged at all: both drop
+// characters and never invent one, so the error is in the safe direction.
+// Text that fits in one piece is judged whole, exactly as before.
+const JUDGE_PIECE = 48, JUDGE_CHARS = 256;
+function estimateText(v) {
+  if (v.length <= JUDGE_PIECE) return { bits: estimateBits(zxcvbn(v)), partial: false };
+  let bits = 0, piece = "", last = "", left = JUDGE_CHARS, partial = false;
+  for (const w of v.split(/\s+/)) {
+    if (!w) continue;
+    if (left <= 0) { partial = true; break; }
+    const t = w.slice(0, Math.min(JUDGE_PIECE, left));
+    if (t.length < w.length) partial = true;
+    if (piece && piece.length + t.length >= JUDGE_PIECE && /\D/.test(last + t)) {
+      bits += estimateBits(zxcvbn(piece));
+      piece = "";
+    }
+    piece = piece ? piece + " " + t : t;
+    last = t;
+    left -= t.length;
+  }
+  if (piece) bits += estimateBits(zxcvbn(piece));
+  return { bits, partial };
+}
 // A ceiling the page can prove, for text it did not draw itself.
 //
 // The estimator prices a word by how common it is and will happily shred one
@@ -3878,7 +3922,7 @@ function listCeiling(v) {
       if (c === undefined) {
         // The estimator's figure, held under the alphabet ceiling below: a
         // hex run inside a phrase is no harder to enumerate than hex alone.
-        c = Math.min(estimateBits(zxcvbn(run)), alphabetCeiling(run));
+        c = Math.min(estimateBits(zxcvbn(run.slice(0, JUDGE_PIECE))), alphabetCeiling(run));
         if (tokenCost.size > 500) tokenCost.clear();
         tokenCost.set(run, c);
       }
@@ -3942,7 +3986,6 @@ function updateMeter(animate) {
   updateConversion(v);
   syncBump();
   if (!v.trim()) { $("meter").style.display = "none"; return; }
-  const r = zxcvbn(v);
   const generated = lastGenerated && v === lastGenerated.phrase;
   // zxcvbn prices a word by how common it is, so its estimate of a generated
   // phrase swings either side of the truth: ordinary words ("manual", "taking")
@@ -3960,7 +4003,8 @@ function updateMeter(animate) {
   // The estimate, held under the word-list and alphabet ceilings before any
   // other bound is applied: no reading of typed text may exceed what either
   // recipe can prove.
-  const est = Math.min(estimateBits(r), listCeiling(v), alphabetCeiling(v));
+  const judged = generated ? null : estimateText(v);
+  const est = generated ? 0 : Math.min(judged.bits, listCeiling(v), alphabetCeiling(v));
   const derived = !generated && lastGenerated && isSubsequence(v, lastGenerated.phrase);
   const lowBound = derived ? lastGenerated.bits : 0;
   const highBound = derived
@@ -4025,7 +4069,7 @@ function updateMeter(animate) {
     // in the flattering direction for the first and the miserly one for the
     // second, and makes two very different secrets read identically.
     g.className = "mgoal won";
-    const over = Math.round(bits) - GOAL_BITS;
+    const over = rounded - GOAL_BITS;
     // 64 hex digits land on exactly 256, and "beyond" would overclaim by a
     // hair; matching the mark and passing it are different sentences here
     // just as they are at 128.
@@ -4123,7 +4167,9 @@ function updateMeter(animate) {
         + "in here, so what you added on top can only help."
       : "<b>About " + rounded + " bits, estimated</b>: typed text is judged by zxcvbn's "
         + "pattern hunt, which reads a truly random password low. Press <b>Generate</b> "
-        + "for randomness that can be counted honestly.");
+        + "for randomness that can be counted honestly."
+        + (judged.partial ? " Only the first " + JUDGE_CHARS + " characters were judged, in "
+          + "pieces of up to " + JUDGE_PIECE + "; anything past that can only add." : ""));
 }
 
 function bumpWords(k) {
@@ -4214,9 +4260,9 @@ $("incopy").onclick = () => {
 // A conversion is a costume, not a lock: hex, Base64 and the rest respell
 // the bytes, and anyone who knows the alphabet reads the phrase straight
 // back. Zero bits are added, and the card says so right where the string is
-// offered. One caution inherited from the save-page-as note below: unlike
-// the textarea's value, the conversion is DOM text, so a page saved from the
-// browser mid-use writes it to disk. Showing one spelling at a time, smudged
+// offered. Both wells are read-only textareas so that, like the box above,
+// what they hold never becomes part of a page saved from the browser (see
+// the save-page-as note below). Showing one spelling at a time, smudged
 // under the same shield as the box, is the smallest surface that still does
 // the job; the well empties the moment the box does.
 function toBase32(b) {
@@ -4318,7 +4364,7 @@ function decodeText(s, i) {
   let text;
   try { text = new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes)); }
   catch (e) { return null; }
-  return /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text) ? null : text;
+  return /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/.test(text) ? null : text;
 }
 // Indexed by the select's option values, so the two lists cannot drift
 // apart without the mismatch being one line away.
@@ -4342,7 +4388,7 @@ let encFollows = true;
 function updateConversion(v) {
   if (encFollows) $("encin").value = v;
   const t = $("encin").value;
-  $("convout").textContent = t.trim()
+  $("convout").value = t.trim()
     ? ENCODINGS[+$("convsel").value](new TextEncoder().encode(t)) : "";
   const src = $("encsrc");
   src.textContent = "";
@@ -4369,10 +4415,25 @@ function updateDecode() {
   e.textContent = "";
   $("convuse").style.display = "none";
   $("convin").placeholder = "Paste the " + ALPHABET_NAMES[i] + " string here.";
-  if (!s.trim()) { $("decout").textContent = ""; return; }
+  if (!s.trim()) { $("decout").value = ""; return; }
   const text = decodeText(s, i);
-  $("decout").textContent = text ?? "";
-  if (text !== null) { $("convuse").style.display = ""; return; }
+  $("decout").value = text ?? "";
+  if (text !== null) {
+    $("convuse").style.display = "";
+    // Text can be clean and still not be what it looks like: a zero-width
+    // space, a right-to-left override or a no-break space all decode
+    // without complaint and show as nothing, or as an ordinary space.
+    // Retyping what is on screen would then make a different secret, so
+    // say which ones are there.
+    const odd = [...new Set(text.match(/[\p{Cf}\p{Zs}]/gu) || [])].filter(c => c !== " ");
+    if (odd.length) {
+      e.style.display = "";
+      e.textContent = "Heads up: this holds characters that show as nothing or as a plain space ("
+        + odd.map(c => "U+" + c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")).join(", ")
+        + "). They are part of the text, so copy it rather than retyping it.";
+    }
+    return;
+  }
   // The wrong alphabet is the likeliest mistake, since a hiding place keeps
   // the string and seldom the label. Offer every alphabet that does turn it
   // into clean text, and let the person choose: short strings can read
@@ -4400,18 +4461,14 @@ $("convin").addEventListener("input", updateDecode);
 // it came from never should, since the estimator mistakes a costume for
 // randomness. This is the honest route to a strength reading.
 $("convuse").onclick = () => {
-  const text = $("decout").textContent;
+  const text = $("decout").value;
   if (!text) return;
   $("passphrase").value = text;
   $("passphrase").dispatchEvent(new Event("input", { bubbles: true }));
   $("passphrase").scrollIntoView({ behavior: "smooth", block: "center" });
 };
-function copyWell(id) {
-  if (!$(id).textContent) return;
-  copySecret($(id).textContent);
-}
-$("convcopy").onclick = () => copyWell("convout");
-$("deccopy").onclick = () => copyWell("decout");
+$("convcopy").onclick = () => copySecret($("convout").value);
+$("deccopy").onclick = () => copySecret($("decout").value);
 // Flips the preference itself rather than reading it off the box above,
 // which is left unshielded while empty and so would give the wrong answer
 // to someone who is only decoding.
@@ -4422,8 +4479,8 @@ function flipShield() {
 }
 $("convpeek").onclick = flipShield;
 $("decpeek").onclick = flipShield;
-$("convqr").onclick = () => qrShow($("convout").textContent);
-$("decqr").onclick = () => qrShow($("decout").textContent);
+$("convqr").onclick = () => qrShow($("convout").value);
+$("decqr").onclick = () => qrShow($("decout").value);
 
 /* ---- QR modal --------------------------------------------------------- */
 // The passphrase as a plain-text QR, drawn on a canvas — nothing fetched, and
@@ -4431,6 +4488,25 @@ $("decqr").onclick = () => qrShow($("decout").textContent);
 // wallets that scan a passphrase in (Krux, for one) instead of making you
 // type it on the device.
 let lastQR = null;
+// The library spells each character as its low byte unless told otherwise,
+// so "€" went into the code as "¬" and an emoji as two stray bytes: the QR
+// of any such secret scanned back as something else, with nothing on screen
+// to say so. UTF-8 is what scanners expect, and the same bytes the Encode
+// card spells.
+qrcode.stringToBytes = s => Array.from(new TextEncoder().encode(s));
+// One matrix, drawn at a given scale with the four-module quiet zone the
+// standard asks for. The modal and the download both draw through here.
+function drawQR(c, qr, scale) {
+  const n = qr.getModuleCount(), quiet = 4;
+  c.width = c.height = (n + quiet * 2) * scale;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = "#000";
+  for (let row = 0; row < n; row++)
+    for (let col = 0; col < n; col++)
+      if (qr.isDark(row, col))
+        ctx.fillRect((col + quiet) * scale, (row + quiet) * scale, scale, scale);
+}
 function qrHide() {
   $("qrveil").style.display = "none";
   const c = $("qrcanvas");
@@ -4442,18 +4518,8 @@ function qrHide() {
 // user to delete it once it has served its purpose.
 $("qrdl").onclick = () => {
   if (!lastQR) return;
-  const n = lastQR.getModuleCount(), quiet = 4;
-  const scale = Math.ceil(2048 / (n + quiet * 2));
-  const size = (n + quiet * 2) * scale;
   const c = document.createElement("canvas");
-  c.width = c.height = size;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = "#000";
-  for (let row = 0; row < n; row++)
-    for (let col = 0; col < n; col++)
-      if (lastQR.isDark(row, col))
-        ctx.fillRect((col + quiet) * scale, (row + quiet) * scale, scale, scale);
+  drawQR(c, lastQR, Math.ceil(2048 / (lastQR.getModuleCount() + 8)));
   c.toBlob(b => {
     const u = URL.createObjectURL(b);
     const a = document.createElement("a");
@@ -4486,17 +4552,7 @@ function qrShow(text) {
     return;
   }
   lastQR = qr;                          // the download button reuses this matrix
-  const n = qr.getModuleCount(), scale = 8, quiet = 4;
-  const size = (n + quiet * 2) * scale;
-  const c = $("qrcanvas");
-  c.width = c.height = size;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = "#000";
-  for (let row = 0; row < n; row++)
-    for (let col = 0; col < n; col++)
-      if (qr.isDark(row, col))
-        ctx.fillRect((col + quiet) * scale, (row + quiet) * scale, scale, scale);
+  drawQR($("qrcanvas"), qr, 8);
   qrShield(true);
   $("qrveil").style.display = "flex";
   $("qrclose").focus();
@@ -4642,7 +4698,6 @@ function rebuildCountOptions() {
   }
   $("wordcount").value = m.last;
 }
-// the button names what it makes
 /* ---- dice: the slow route ------------------------------------------- */
 // The EFF large list is a diceware table: 7,776 = 6^5 words, in dice order, so
 // five rolls index one word directly — index = Σ (d_i − 1)·6^(4−i) — with no
@@ -4774,6 +4829,7 @@ $("dicego").onclick = makeFromDice;
 $("diceanyway").onclick = () => { diceAcknowledged = true; makeFromDice(); };
 $("diceclr").onclick = () => { $("rolls").value = ""; updateDice(); };
 
+// the button names what it makes
 function syncGenLabel() {
   const k = $("wordlist").value;
   const noun = k === "pin" ? "PIN" : k === "ascii" ? "password"
@@ -4802,13 +4858,8 @@ $("passphrase").addEventListener("input", () => {
   // hand-typed secrets stay shielded while the blur preference is on, so a
   // passer-by never sees the entry — and the eye, copy and QR controls show
   // whenever the box has content, leaving only when it is empty
-  if ($("passphrase").value.trim()) {
-    $("inwrap").classList.add("on");
-    $("inctl").style.display = "flex";
-    setShield(shieldWanted);
-  } else {
-    shieldReset();
-  }
+  if ($("passphrase").value.trim()) applyShield();
+  else shieldReset();
   $("cliphint").style.display = "none";
   updateMeter();
 });

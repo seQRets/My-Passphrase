@@ -362,6 +362,41 @@ async function behaviourChecks(browser, url, lists) {
         qr.open.shown && qr.open.w > 1 && qr.open.pressed === 'false' && qr.open.blurred, JSON.stringify(qr.open));
     chk('closing the QR wipes the drawing', !qr.closed.shown && qr.closed.w <= 1, `canvas ${qr.closed.w}px`);
 
+    // Each of these was a way to the secret found by trying, and is pinned
+    // here so that a later edit cannot quietly reopen it.
+    section('hardening');
+    const QR_TEXT = 'Zürich € 🔐';
+    const hard = await p.evaluate(`
+      const set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input', { bubbles: true })); };
+      const hex = s => [...new TextEncoder().encode(s)].map(b => b.toString(16).padStart(2, '0')).join('');
+      const out = { qr: qrcode.stringToBytes(${JSON.stringify(QR_TEXT)}) };
+      $('gen').click(); await new Promise(r => setTimeout(r, 30));
+      const phrase = $('passphrase').value, enc = $('convout').value;
+      $('decsel').value = '0'; set('convin', hex(phrase));
+      const saved = new XMLSerializer().serializeToString(document);
+      out.saved = { phrase: saved.includes(phrase), enc: saved.includes(enc), decoded: $('decout').value === phrase };
+      out.dots = ['passphrase', 'convout', 'decout'].map(id =>
+        $(id).classList.contains('shield') && getComputedStyle($(id)).webkitTextSecurity === 'disc');
+      set('convin', hex('pass' + String.fromCharCode(0x200b) + 'word'));
+      out.invisible = $('converr').textContent;
+      set('convin', hex('pass' + String.fromCharCode(0x85) + 'word'));
+      out.c1 = $('decout').value;
+      set('convin', '');
+      const junk = Array.from({ length: 400 }, () => String.fromCharCode(33 + randomIndex(94))).join('');
+      const t = performance.now(); set('passphrase', junk);
+      out.paste = { ms: Math.round(performance.now() - t), note: /Only the first/.test($('ctbody').textContent) };
+      set('passphrase', '');
+      return out`);
+    chk('the QR carries UTF-8, the same bytes as an independent encoder',
+        JSON.stringify(hard.qr) === JSON.stringify([...Buffer.from(QR_TEXT)]), JSON.stringify(hard.qr));
+    chk('a page saved mid-use holds neither the phrase nor its encoding',
+        hard.saved.decoded && !hard.saved.phrase && !hard.saved.enc, JSON.stringify(hard.saved));
+    chk('the shield shows dots, not word shapes, in the box and both wells', hard.dots.every(Boolean), JSON.stringify(hard.dots));
+    chk('decoded text with an invisible character is flagged by code point', /U\+200B/.test(hard.invisible), hard.invisible);
+    chk('decoded text with a C1 control is refused', hard.c1 === '', JSON.stringify(hard.c1));
+    chk('400 pasted random characters are judged in well under a second, and say so',
+        hard.paste.ms < 1000 && hard.paste.note, `${hard.paste.ms} ms`);
+
     section('dice');
     // Independent of the page: the EFF file itself pairs every word with its
     // five dice digits (column one). Fetch it once; the words the page makes

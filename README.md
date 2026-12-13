@@ -83,8 +83,9 @@ the browser to refuse if anything on the page ever tried to phone home.
   login that throttles at 1,000 a second, a stolen wallet backup at 10 million
   (BIP-39 puts every guess through 2,048 rounds of work), and a stolen password
   file at a trillion
-- **Blurred by default**: a generated secret arrives as smudges, with in-field
-  eye, copy, and QR controls; the eye is a sticky per-session preference
+- **Blurred by default**: a generated secret arrives as one even smudge of
+  dots, so neither its letters nor its word lengths show, with in-field eye,
+  copy, and QR controls; the eye is a sticky per-session preference
 - **QR export**: show the secret as a plain-text QR (blurred until revealed)
   for wallets that scan a passphrase in, such as
   [Krux](https://selfcustody.github.io/krux/), instead of making you type it
@@ -222,7 +223,11 @@ and checks membership and alphabet; confirms a generated secret is counted
 exactly and born blurred, and that typed words zxcvbn overrates are still held
 under the list ceiling; checks that 💪 adds what it says; round-trips all seven
 encodings, five of them against Node's own encoder and the other two against
-published vectors; opens the QR and checks it is blurred until revealed; frames
+published vectors; opens the QR and checks it is blurred until revealed and
+carries UTF-8; checks that a page saved mid-use holds neither the secret nor its
+encoding, that the shield shows dots rather than word shapes, that decoded text
+with invisible characters is flagged, and that a long paste is judged in well
+under a second; frames
 the page from another origin and checks the tool is withheld; and checks nothing
 scrolls sideways at 320, 390 and 1440px. Every check was confirmed to fail
 against deliberately broken code before being kept: a biased `randomIndex`, a
